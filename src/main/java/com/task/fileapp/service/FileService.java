@@ -17,7 +17,7 @@ public class FileService{
 
     private static final Path STORAGE = Paths.get("storage");
     private static final Pattern NAME_PATTERN =
-            Pattern.compile("([a-zA-Z0-9]+)_([a-zA-Z]+)_(\\d{4}-\\d{2}-\\d{2})\\.xml");
+            Pattern.compile("^([\\w-]+)_([\\w-]+)_((\\d{2}-\\d{2}-\\d{4})|(\\d{4}-\\d{2}-\\d{2}))\\.xml$");
 
     public FileService() throws IOException {
         if (!Files.exists(STORAGE)) Files.createDirectories(STORAGE); {}
@@ -30,14 +30,18 @@ public class FileService{
 
         Path target = STORAGE.resolve(file.getOriginalFilename());
         if (Files.exists(target) && !replace)
-            throw new IOException("File already exists:" + file.getOriginalFilename());
+            throw new com.task.fileapp.exception.FileAlreadyExistException("File already exists:" + file.getOriginalFilename());
 
         String xmlContent = new String(file.getBytes());
         JSONObject json = XML.toJSONObject(xmlContent);
 
         Files.writeString(target, json.toString(2),
                 StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING);
-        return new FileMetadata(matcher.group(1), matcher.group(2), matcher.group(3), matcher.group(4));
+        return new FileMetadata(
+                matcher.group(1),
+                matcher.group(2),
+                matcher.group(3),
+                target.toString());
     }
 
     public String getFile(String name) throws IOException {
